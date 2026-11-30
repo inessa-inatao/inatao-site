@@ -136,6 +136,21 @@ footer p{margin:6px 0}
 .sheet .grip{width:44px;height:5px;border-radius:3px;background:var(--line);margin:10px auto}
 .sheet .close{position:absolute;right:14px;top:14px;width:40px;height:40px;border-radius:50%;border:0;background:var(--surface);z-index:2}
 .sheet .inner{padding:4px 22px 24px}
+.gal{position:relative;border-radius:20px;overflow:hidden;background:#F4EBE4}
+.gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.gtrack::-webkit-scrollbar{display:none}
+.gtrack img{flex:0 0 100%;width:100%;aspect-ratio:1/1;max-height:70vh;object-fit:contain;scroll-snap-align:center;display:block;cursor:zoom-in}
+.pd .pic.ph img{cursor:zoom-in}
+.garr{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:999px;border:0;background:rgba(255,250,227,.92);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(20,85,93,.15)}
+.garr svg{width:20px;height:20px;fill:none;stroke:#1F7C87;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.garr.l{left:10px}.garr.r{right:10px}
+@media (hover:none){.garr{display:none}}
+.gdots{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:center;gap:6px;pointer-events:none}
+.gdots button{pointer-events:auto;width:8px;height:8px;border-radius:999px;border:0;padding:0;background:rgba(31,124,135,.35);cursor:pointer;transition:width .2s}
+.gdots button[aria-current="true"]{background:#1F7C87;width:22px}
+.zoom{position:fixed;inset:0;z-index:200;background:rgba(14,60,66,.94);display:grid;place-items:center;padding:16px;cursor:zoom-out}
+.zoom img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.zoom button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:0;background:rgba(255,250,227,.92);color:#14555D;font-size:28px;line-height:1;cursor:pointer}
 .pd .pic{border-radius:20px;aspect-ratio:16/11;display:grid;place-items:center;position:relative;overflow:hidden}
 .pd .pic svg.ic{width:38%;height:60%}
 .pd h3{font-family:"Tenor Sans",sans-serif;font-weight:400;font-size:26px;margin:18px 0 6px;color:var(--tq-ink)}
@@ -622,7 +637,7 @@ const PHOTO={
 ,"Кольцо с разноцветными камушками, серебристое|0130|1300":{img:"0130",d:"Яркое серебристое кольцо-дорожка с продолговатыми камушками разных цветов: фиолетовыми, салатовыми, голубыми и розовыми. Камни в аккуратной оправе идут по всему ободку и красиво переливаются на свету. Размер 17. Подойдёт для повседневного образа, а также станет весёлым подарком."}
 ,"Блеск для губ с эффектом объёма|7831112025|100":{img:"7831112025",d:"Блеск-плампер для губ в прозрачном флаконе с чёрной крышкой, в картонной коробке. Золотистая текстура наносится кисточкой и придаёт губам влажный блеск и эффект более пухлых губ. Удобный формат легко носить в сумке. Подойдёт для повседневного макияжа и как небольшой подарок."}
 };
-P.forEach(x=>{const ph=PHOTO[key(x)];if(ph){x.img=ph.img;x.d=ph.d}});
+P.forEach(x=>{const ph=PHOTO[key(x)];x.imgs=[];if(ph){x.imgs=ph.imgs||(ph.img?[ph.img]:[]);x.img=x.imgs[0];x.d=ph.d}});
 const findKey=k=>P.find(p=>key(p)===k);
 S.fav=S.fav.filter(findKey);S.cart=S.cart.filter(l=>String(l.id).startsWith('cert')||findKey(l.id));
 const save=()=>{try{localStorage.setItem('inatao2',JSON.stringify({fav:S.fav,cart:S.cart,wrap:S.wrap,name:S.name,phone:S.phone,addr:S.addr}))}catch(e){}};
@@ -949,11 +964,25 @@ let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on
 function add(k){const x=item(k);const l=S.cart.find(l=>l.id===k);if(l){if(l.q>=x.st){toast(`В наличии только ${x.st} шт.`);return}l.q++}else S.cart.push({id:k,q:1});save();badges();toast('Добавлено в корзину')}
 function openSheet(html){$('#sheetIn').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on');$('#close').focus()}
 function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+function gal(x){const im=x.imgs,a=esc(x.n);
+  if(im.length<2)return `<div class="pic ph"><img src="assets/p/${im[0]}.jpg" alt="${a}" data-zoom="${im[0]}"></div>`;
+  return `<div class="gal"><div class="gtrack">${im.map((s,i)=>`<img src="assets/p/${s}.jpg" alt="${a} — фото ${i+1} из ${im.length}" data-zoom="${s}"${i?' loading="lazy"':''}>`).join('')}</div>`+
+  `<button class="garr l" data-gal="-1" aria-label="Предыдущее фото"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="garr r" data-gal="1" aria-label="Следующее фото"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>`+
+  `<div class="gdots">${im.map((_,i)=>`<button data-gdot="${i}" aria-label="Фото ${i+1}" aria-current="${i===0}"></button>`).join('')}</div></div>`}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-gal]'),d=e.target.closest('[data-gdot]'),z=e.target.closest('[data-zoom]'),zo=e.target.closest('.zoom');
+  if(zo){zo.remove();return}
+  if(g||d){const t=e.target.closest('.gal').querySelector('.gtrack');t.scrollTo({left:g?t.scrollLeft+(+g.dataset.gal)*t.clientWidth:(+d.dataset.gdot)*t.clientWidth,behavior:'smooth'});return}
+  if(z){const o=document.createElement('div');o.className='zoom';o.setAttribute('role','dialog');o.setAttribute('aria-label','Фото товара');o.innerHTML=`<img src="assets/p/${z.dataset.zoom}.jpg" alt="${esc(z.alt||'')}"><button aria-label="Закрыть">×</button>`;document.body.appendChild(o)}
+});
+document.addEventListener('scroll',e=>{const t=e.target;if(!t.classList||!t.classList.contains('gtrack'))return;
+  const i=Math.round(t.scrollLeft/t.clientWidth);t.parentNode.querySelectorAll('[data-gdot]').forEach((b,k)=>b.setAttribute('aria-current',k===i))},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const z=document.querySelector('.zoom');if(z)z.remove()}});
 function openProduct(id){
   const x=P[id];const f=S.fav.includes(key(x));
   const bg=x.bg==='t'?'background:var(--tq)':x.bg==='g'?'background:var(--grad)':'background:#FFFAE3';
   const st=x.bg==='t'?'#FFFAE3':'#1F7C87';
-  openSheet(`<div class="pd">${x.img?`<div class="pic ph"><img src="assets/p/${x.img}.jpg" alt="${esc(x.n)}"></div>`:`<div class="pic" style="${bg}">${x.bg==='t'?'<svg class="p" style="position:absolute;inset:0;opacity:.16" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#fret)"/></svg>':''}<svg class="ic" viewBox="0 0 64 64" style="stroke:${st};fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;position:relative">${IC[x.i]}</svg></div>`}
+  openSheet(`<div class="pd">${x.img?gal(x):`<div class="pic" style="${bg}">${x.bg==='t'?'<svg class="p" style="position:absolute;inset:0;opacity:.16" width="100%" height="100%"><rect width="100%" height="100%" fill="url(#fret)"/></svg>':''}<svg class="ic" viewBox="0 0 64 64" style="stroke:${st};fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;position:relative">${IC[x.i]}</svg></div>`}
   <h3>${esc(x.n)}</h3>
   <div class="occs"><span>${CM[x.c].n} · ${x.sn}</span>${x.art?`<span>${artLabel(x.art)}</span>`:''}<span>${x.st<=3?'Осталось '+x.st+' шт.':'В наличии'}</span></div>
   <p style="font-size:14px;margin:0">${x.d?esc(x.d)+' ':'Фото товара скоро появится. '}Можно упаковать в фирменную коробку или мешочек InaTao и добавить открытку с вашим текстом.</p>
